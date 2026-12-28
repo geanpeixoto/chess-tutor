@@ -6,6 +6,21 @@ import { openTutor, progress } from './tutor.mjs';
 
 const line = (id) => lessons.find((l) => l.id === id);
 
+// Plays the solution of the puzzle on the board.
+async function solvePuzzle(page, t) {
+  const step = (await t.saved('session')).steps.find((s) => s.kind === 'puzzles');
+  const { fen, moves: solution } = puzzles.find((p) => p.id === step.puzzle);
+  const [moves, game] = [solution.split(' '), new Chess(fen)];
+  for (let k = 1; k < moves.length; k += 2) {
+    const reply = game.move(moves[k - 1]).san;
+    await expect(page.locator('#side [aria-current]')).toContainText(reply);
+    await t.ready();
+    game.move(moves[k]);
+    await t.play(moves[k].slice(0, 2), moves[k].slice(2, 4));
+    if (moves[k][4]) await page.locator('#promote button').first().click();
+  }
+}
+
 test('a first line, from the first move to the end of the day', async ({ page }) => {
   const t = await openTutor(page);
   await expect(page.locator('#plan li')).toHaveCount(1);
@@ -54,17 +69,7 @@ test('a full day: a mistake, a line, puzzles and a game', async ({ page }) => {
 
   // Puzzles keep coming, well past the three that used to make a set.
   for (let i = 1; i <= 5; i++) {
-    const step = (await t.saved('session')).steps.find((s) => s.kind === 'puzzles');
-    const { fen, moves: solution } = puzzles.find((p) => p.id === step.puzzle);
-    const [moves, game] = [solution.split(' '), new Chess(fen)];
-    for (let k = 1; k < moves.length; k += 2) {
-      const reply = game.move(moves[k - 1]).san;
-      await expect(page.locator('#side [aria-current]')).toContainText(reply);
-      await t.ready();
-      game.move(moves[k]);
-      await t.play(moves[k].slice(0, 2), moves[k].slice(2, 4));
-      if (moves[k][4]) await page.locator('#promote button').first().click();
-    }
+    await solvePuzzle(page, t);
     await expect(page.locator('.tally')).toHaveText(`${i} of ${i} solved`);
     await expect(page.locator('#controls .main')).toHaveText('Next puzzle');
     await t.fits();
@@ -208,11 +213,31 @@ test('progress from the first version of the app still loads', async ({ page }) 
 test('a set of three puzzles left halfway in an older version can be left', async ({ page }) => {
   let t = await openTutor(page, progress());
   const { day } = await t.saved('session');
-  const set = { kind: 'puzzles', status: 'todo', count: 3, at: 1, good: 1, missed: false, puzzle: puzzles[0].id, begun: true };
+  const set = { kind: 'puzzles', status: 'todo', count: 3, at: 1, good: 1, missed: false, puzzle: null, begun: true };
   t = await openTutor(page, { ...progress(), session: { day, steps: [set, { kind: 'game', status: 'todo' }] } });
   await t.act('begin');
   await t.ready();
   await expect(page.locator('#place')).toHaveText('London puzzle 2');
   await page.locator('#foot button').first().click();
   await t.says('Carry on your game');
+});
+
+test("today's puzzles carry on after you leave them", async ({ page }) => {
+  const t = await openTutor(page, progress());
+  const puzzlesAgain = () => page.locator('#choices [data-value="puzzles"]').click();
+  await puzzlesAgain();
+  await solvePuzzle(page, t);
+  await expect(page.locator('.tally')).toHaveText('1 of 1 solved');
+  // Leave from a finished puzzle, then from the middle of the next one.
+  await page.reload();
+  await puzzlesAgain();
+  await expect(page.locator('#place')).toHaveText('London puzzle 2');
+  await t.ready();
+  await page.reload();
+  await puzzlesAgain();
+  await expect(page.locator('#place')).toHaveText('London puzzle 2');
+  await solvePuzzle(page, t);
+  await expect(page.locator('.tally')).toHaveText('2 of 2 solved');
+  await page.getByRole('button', { name: 'Back to today’s plan' }).click();
+  await expect(page.locator('#plan')).toContainText('2 of 2 solved');
 });

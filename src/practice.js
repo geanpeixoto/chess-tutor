@@ -36,7 +36,7 @@ export function addPractice({ engine, flow }) {
     [turn, marks, phase] = [0, [], 'lead'];
     let lead;
     if (isPuzzle()) {
-      step.puzzle ??= pickPuzzle(tactics(), puzzles).id;
+      step.puzzle ??= pickPuzzle(tactics(), puzzles).id; // Older versions saved no puzzle between two of a set.
       const puzzle = findPuzzle(step.puzzle);
       item = { puzzle, side: 'w', solution: puzzle.moves.split(' ') };
       game = new Chess(puzzle.fen);
@@ -86,7 +86,10 @@ export function addPractice({ engine, flow }) {
   function complete() {
     phase = 'done';
     Object.assign(step, { at: step.at + 1, missed: false });
-    if (isPuzzle()) return flow.finish(`${step.good} of ${step.at} solved`);
+    if (isPuzzle()) {
+      step.puzzle = pickPuzzle(tactics(), puzzles).id;
+      return flow.finish(`${step.good} of ${step.at} solved`);
+    }
     if (step.at < total()) return flow.save();
     flow.finish(total() > 1 ? `${step.good} of ${total()} first time`
       : step.good ? 'Fixed' : 'Fixed with help');
@@ -189,10 +192,7 @@ export function addPractice({ engine, flow }) {
     },
     foot: () => isPuzzle() && step.status === 'done' && phase !== 'done' ? '<button data-act="advance">Stop puzzles</button>' : '',
     actions: {
-      next() {
-        if (isPuzzle()) step.puzzle = null;
-        next();
-      },
+      next,
       hint: () => help(false),
       answer: () => help(true),
       retry() {

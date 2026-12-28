@@ -189,6 +189,9 @@ function pick(value) {
   }
   const inPlan = session.steps.find((s) => s.status === 'todo' && s.kind === kind);
   if (inPlan) return run(bringForward(inPlan));
+  // Today's puzzles stay open after the step is done, so the score keeps counting.
+  const puzzlesToday = kind === 'puzzles' && session.steps.find((s) => s.kind === kind && s.status === 'done');
+  if (puzzlesToday) return run(puzzlesToday);
   const make = {
     lesson: () => lessonStep(id),
     puzzles: () => puzzleStep(store.read('tactics', newTactics)),
