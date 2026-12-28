@@ -52,7 +52,8 @@ test('a full day: a mistake, a line, puzzles and a game', async ({ page }) => {
   await t.playLine(line('queen-b6'));
   await t.act('advance');
 
-  for (let i = 0; i < 3; i++) {
+  // Puzzles keep coming, well past the three that used to make a set.
+  for (let i = 1; i <= 5; i++) {
     const step = (await t.saved('session')).steps.find((s) => s.kind === 'puzzles');
     const { fen, moves: solution } = puzzles.find((p) => p.id === step.puzzle);
     const [moves, game] = [solution.split(' '), new Chess(fen)];
@@ -64,14 +65,17 @@ test('a full day: a mistake, a line, puzzles and a game', async ({ page }) => {
       await t.play(moves[k].slice(0, 2), moves[k].slice(2, 4));
       if (moves[k][4]) await page.locator('#promote button').first().click();
     }
-    await expect(page.locator('#controls .main')).toBeVisible();
-    if (i < 2) await t.act('next');
+    await expect(page.locator('.tally')).toHaveText(`${i} of ${i} solved`);
+    await expect(page.locator('#controls .main')).toHaveText('Next puzzle');
+    await t.fits();
+    await t.act('next');
   }
-  await expect(page.locator('.tally')).toHaveText('3 of 3 solved');
-  await t.act('advance');
+  await expect(page.locator('#side')).toContainText('Puzzle 6');
+  await page.getByRole('button', { name: 'Stop puzzles' }).click();
   await t.ready();
   await t.act('stop');
   await expect(page.locator('#title')).toHaveText('Done for today');
+  await expect(page.locator('#plan')).toContainText('5 of 5 solved');
   await t.fits();
 });
 

@@ -5,13 +5,13 @@ import { lessons } from './lessons.js';
 import { dueMistakes, inDays, newTactics, pickPuzzle } from './level.js';
 import puzzles from './puzzles.json' with { type: 'json' };
 
-const EXERCISES = 4; // Due mistakes and puzzles share this many places, so a day with many mistakes does not grow.
 const MAX_MISTAKES = 3;
 
 export const lessonStep = (id, stage = 'guided') => ({ kind: 'lesson', status: 'todo', id, stage, move: 0, helped: false });
 export const mistakeStep = (fens) => ({ kind: 'mistakes', status: 'todo', fens, at: 0, good: 0, missed: false });
-export const puzzleStep = (tactics, count) =>
-  ({ kind: 'puzzles', status: 'todo', count, at: 0, good: 0, missed: false, puzzle: pickPuzzle(tactics, puzzles).id });
+// Puzzles have no set number. The first one completes the step, and the player decides when to stop.
+export const puzzleStep = (tactics) =>
+  ({ kind: 'puzzles', status: 'todo', at: 0, good: 0, missed: false, puzzle: pickPuzzle(tactics, puzzles).id });
 export const gameStep = () => ({ kind: 'game', status: 'todo' });
 
 // Puts another line in today's lesson step. A line you leave halfway keeps its place, in case you change back.
@@ -52,7 +52,7 @@ export function buildSession(store, now = Date.now()) {
   steps.push({ ...line, suggested: line.id });
 
   // Puzzles and games need a first line, unless you have already tried them on your own.
-  if (done.length || tactics.seen.length) steps.push(puzzleStep(tactics, EXERCISES - due.length));
+  if (done.length || tactics.seen.length) steps.push(puzzleStep(tactics));
   if (done.length || openGame(store)) steps.push(gameStep());
   return { day: today(now), steps };
 }
@@ -93,12 +93,11 @@ export function describe(step, store) {
     };
   }
   if (step.kind === 'puzzles') {
-    const name = step.count === 1 ? '1 puzzle' : `${step.count} puzzles`;
     return {
-      short: step.count === 1 ? 'Puzzle' : 'Puzzles',
-      next: `solve ${name}`,
-      title: `Solve ${name}`,
-      why: `From real London games, chosen for your rating of ${store.read('tactics', newTactics).rating}.`,
+      short: 'Puzzles',
+      next: 'solve puzzles',
+      title: 'Solve puzzles',
+      why: `From real London games, chosen for your rating of ${store.read('tactics', newTactics).rating}. Stop when you like.`,
       fen: findPuzzle(step.puzzle)?.fen,
       side: 'w',
     };

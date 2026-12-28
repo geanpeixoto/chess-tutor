@@ -12,13 +12,12 @@ test('a first visit has one lesson', () => {
   assert.deepEqual(plan({}).map((s) => [s.kind, s.id]), [['lesson', 'main']]);
 });
 
-test('due mistakes come first and take places from the puzzles', () => {
+test('due mistakes come first, three at most', () => {
   const mistakes = [1, 2, 3, 4].map((n) => mistake(n, NOW - 1)).concat(mistake(5, NOW + 1e9));
   const steps = plan({ done: ['main'], tactics, mistakes });
   assert.deepEqual(steps.map((s) => s.kind), ['mistakes', 'lesson', 'puzzles', 'game']);
   assert.deepEqual(steps[0].fens, ['position 1', 'position 2', 'position 3']);
-  assert.equal(steps[2].count, 1);
-  assert.equal(plan({ done: ['main'], tactics, mistakes: [mistake(5, NOW + 1e9)] })[1].count, 4);
+  assert.deepEqual(plan({ done: ['main'], tactics, mistakes: [mistake(5, NOW + 1e9)] }).map((s) => s.kind), ['lesson', 'puzzles', 'game']);
 });
 
 test('when every line is learned, the one practised longest ago returns from memory', () => {

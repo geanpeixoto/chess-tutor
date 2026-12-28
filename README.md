@@ -8,10 +8,10 @@ Learn the London System with short daily lessons, puzzles, and a coach that expl
 
 The whole app is one HTML file. To use it offline, save the page from your browser, then open the saved file.
 
-The first page is today's plan. The app builds it from your progress: mistakes that are due, a line to learn, a few puzzles, and a game. On your first visit, the plan has one lesson. To learn a different line, select **Change line** or pick one on the opening map. You can also go straight to puzzles, saved mistakes, or a game.
+The first page is today's plan. The app builds it from your progress: mistakes that are due, a line to learn, puzzles, and a game. On your first visit, the plan has one lesson. To learn a different line, select **Change line** or pick one on the opening map. You can also go straight to puzzles, saved mistakes, or a game.
 
 - **Lines** teach four ways to play the London with arrows, then ask you to play them from memory. The opening map shows where the lines branch and which ones you have learned.
-- **Puzzles** come from London games.
+- **Puzzles** come from London games. They keep coming until you stop.
 - **Mistakes** are positions where the coach stopped you. They come back after 1, 3, 7, and 21 days.
 - **Games** are against Stockfish. After a serious mistake, the coach stops you, shows the threat, and offers to take the move back.
 

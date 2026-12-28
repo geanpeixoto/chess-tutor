@@ -6,7 +6,7 @@ import { findPuzzle } from './session.js';
 import { themes } from './themes.js';
 import { addMode, render, speaker, store, wait } from './ui.js';
 
-// Works through one step of the session: a few puzzles, or positions where the coach stopped you.
+// Works through one step of the session: puzzles until the player stops, or positions where the coach stopped you.
 export function addPractice({ engine, flow }) {
   const say = speaker('practice');
   const tactics = () => store.read('tactics', newTactics);
@@ -20,9 +20,9 @@ export function addPractice({ engine, flow }) {
   let epoch = 0;
 
   const isPuzzle = () => step.kind === 'puzzles';
-  const total = () => isPuzzle() ? step.count : step.fens.length;
+  const total = () => step.fens.length;
 
-  const chapter = () => `${isPuzzle() ? 'Puzzle' : 'Mistake'}${total() > 1 ? ` ${step.at + 1} of ${total()}` : ''}`;
+  const chapter = () => isPuzzle() ? `Puzzle ${step.at + 1}` : `Mistake${total() > 1 ? ` ${step.at + 1} of ${total()}` : ''}`;
 
   function enter() {
     if (step === flow.step() && phase !== 'done') return;
@@ -82,14 +82,13 @@ export function addPractice({ engine, flow }) {
     return `Your puzzle rating went from ${old.rating} to ${now.rating}.`;
   }
 
-  // Closes this exercise, and the whole step after the last one.
+  // Closes this exercise. The step is done after the last mistake, or after the first puzzle.
   function complete() {
     phase = 'done';
     Object.assign(step, { at: step.at + 1, missed: false });
-    if (isPuzzle() && step.at < step.count) step.puzzle = null;
+    if (isPuzzle()) return flow.finish(`${step.good} of ${step.at} solved`);
     if (step.at < total()) return flow.save();
-    flow.finish(isPuzzle() ? `${step.good} of ${total()} solved`
-      : total() > 1 ? `${step.good} of ${total()} first time`
+    flow.finish(total() > 1 ? `${step.good} of ${total()} first time`
       : step.good ? 'Fixed' : 'Fixed with help');
   }
 
@@ -174,19 +173,26 @@ export function addPractice({ engine, flow }) {
     board: () => ({ game, side: item.side, canMove: phase === 'yours', marks }),
     busy: () => phase === 'checking' ? 'The coach is checking your move' : '',
     place: () => {
-      const name = isPuzzle() ? 'London puzzle' : 'Your own mistake';
-      return total() > 1 ? `${name}, ${Math.min(total(), step.at + (phase === 'done' ? 0 : 1))} of ${total()}` : name;
+      const shown = step.at + (phase === 'done' ? 0 : 1);
+      if (isPuzzle()) return `London puzzle ${shown}`;
+      const name = 'Your own mistake';
+      return total() > 1 ? `${name}, ${Math.min(total(), shown)} of ${total()}` : name;
     },
     controls() {
-      if (step.status === 'done') return `<p class="tally">${step.result}</p>${flow.nextButton()}`;
+      if (isPuzzle() && phase === 'done') return `<p class="tally">${step.result}</p><button class="main" data-act="next">Next puzzle</button>${flow.nextButton('plain')}`;
+      if (step.status === 'done' && !isPuzzle()) return `<p class="tally">${step.result}</p>${flow.nextButton()}`;
       const name = isPuzzle() ? 'Puzzle' : 'Mistake';
       if (phase === 'done') return `<button class="main" data-act="next">Next ${name.toLowerCase()}</button>`;
       if (phase === 'wrong') return `<button class="main" data-act="retry">Try again</button>`;
       const off = phase === 'yours' ? '' : 'disabled';
       return `<button class="plain" data-act="hint" ${off}>Hint</button><button class="plain" data-act="answer" ${off}>Show the move</button>`;
     },
+    foot: () => isPuzzle() && step.at && phase !== 'done' ? '<button data-act="advance">Stop puzzles</button>' : '',
     actions: {
-      next,
+      next() {
+        if (isPuzzle()) step.puzzle = null;
+        next();
+      },
       hint: () => help(false),
       answer: () => help(true),
       retry() {

@@ -42,10 +42,10 @@ export const flow = {
   advance: () => advance(),
   suggested: () => suggested(),
   // The one way forward after a step.
-  nextButton() {
+  nextButton(style = 'main') {
     const next = upNext();
     const label = !planned(active) ? 'Back to today' : next ? `Next: ${describe(next, store).next}` : 'Finish for today';
-    return `<button class="main" data-act="advance">${label}</button>`;
+    return `<button class="${style}" data-act="advance">${label}</button>`;
   },
   // Leaves the line and starts a game from its last position.
   playFrom(moves) {
@@ -146,7 +146,7 @@ function choices() {
   const saved = store.read('mistakes', []).length;
   const item = (value, name, note) => `<button data-act="pick" data-value="${value}"><b>${name}</b><span>${note}</span></button>`;
   return [
-    item('puzzles', 'Puzzles', 'A set of 3'),
+    item('puzzles', 'Puzzles', 'One after another, until you stop'),
     saved ? item('mistakes', 'Saved mistakes', `${saved} to go over`) : '',
     item('game', 'Game', 'Against Stockfish, with the coach'),
   ].join('');
@@ -191,7 +191,7 @@ function pick(value) {
   if (inPlan) return run(bringForward(inPlan));
   const make = {
     lesson: () => lessonStep(id),
-    puzzles: () => puzzleStep(store.read('tactics', newTactics), 3),
+    puzzles: () => puzzleStep(store.read('tactics', newTactics)),
     mistakes: () => mistakeStep(store.read('mistakes', []).map((m) => m.fen)),
     game: gameStep,
   };
@@ -235,7 +235,7 @@ addActions({
     save();
     advance();
   },
-  over: () => active.status === 'done',
+  over: () => active.status === 'done' && active.kind !== 'puzzles',
   foot: () => planned(active) && active.status === 'todo' && active.kind !== 'game' ? '<button data-act="skip">Skip this step</button>' : '',
 });
 
