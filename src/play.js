@@ -14,22 +14,26 @@ export function addPlay({ engine, flow }) {
   let hint = null, before = null, result = null;
   // helps: hints and moves taken back. chance: yours after your last move. rated: already moved the strength.
   let helps = 0, chance = 0.5, rated = false;
+  // strength: your level, suggested for each new game. opponent: the level of this game.
   let strength = store.read('strength', OLD_LEVELS[store.read('game', {}).level] ?? FIRST_STRENGTH);
+  let opponent = strength;
   let earlier = 0.5; // Your chance before the last move.
   let lastWord = null; // The coach's view of your move, kept on screen with the reply.
   let epoch = 0; // Goes up whenever the position changes, so late engine answers are dropped.
 
-  const state = () => ({ pgn: game.pgn(), side, helps, chance, rated, record: say.book() });
+  const state = () => ({ pgn: game.pgn(), side, opponent, helps, chance, rated, record: say.book() });
   const save = () => store.write('game', state());
   const count = () => Math.ceil(game.history().length / 2);
   const live = () => game.history().length > 0 && !game.isGameOver();
+  // Leaving now would count as a loss. A mistake still on the board is taken back first, so it does not count.
+  const losing = () => live() && !rated && (phase === 'mistake' ? earlier : chance) < LOST;
   const aside = () => loadGame(store.read('aside', null));
 
   // Restores a saved game. Returns false when there is nothing to carry on.
   function load(saved) {
     const found = loadGame(saved);
     if (!found) return false;
-    ({ game, side, helps = 0, chance = 0.5, rated = false } = found);
+    ({ game, side, opponent = strength, helps = 0, chance = 0.5, rated = false } = found);
     say.open(found.record);
     const last = game.history().at(-1);
     say.quiet('Carry on your game', '', game.turn() === side ? `You have ${side === 'w' ? 'White' : 'Black'}. The last move was ${last}, and now it is your turn.` : 'Your opponent is to move.');
@@ -43,7 +47,11 @@ export function addPlay({ engine, flow }) {
     else if (load(store.read('aside', null))) {
       store.write('aside', null);
       nextTurn();
-    } else start([], 'w');
+    } else {
+      // A new game without a move yet keeps the opponent you chose. A finished game is always rated.
+      const last = store.read('game', {});
+      start([], 'w', last.rated ? strength : last.opponent);
+    }
     ready = true;
   }
 
@@ -69,26 +77,26 @@ export function addPlay({ engine, flow }) {
     if (rated) return '';
     rated = true;
     const old = strength;
-    setStrength(nextStrength(strength, outcome, helps));
-    if (strength > old) return `The next opponent will be stronger: level ${strength + 1} of ${STRENGTHS.length}.`;
-    if (strength < old) return `The next opponent will be easier: level ${strength + 1} of ${STRENGTHS.length}.`;
-    return outcome === 'win' && strength < STRENGTHS.length - 1 ? 'Win with fewer hints and moves taken back to face a stronger opponent.' : '';
+    setStrength(nextStrength(strength, opponent, outcome, helps));
+    if (strength !== old) return `Your level is now ${strength + 1} of ${STRENGTHS.length}, ${strength > old ? 'up' : 'down'} from ${old + 1}.`;
+    if (outcome !== 'win' || strength === STRENGTHS.length - 1) return '';
+    return opponent < strength ? `Your level stays at ${strength + 1}, because this opponent was easier.` : 'Win with fewer hints and moves taken back to raise your level.';
   }
 
-  function start(moves, nextSide) {
+  function start(moves, nextSide, nextOpponent) {
     if (phase === 'mistake') undoMistake();
-    const change = live() && !rated && chance < LOST ? rate('loss') : '';
+    const change = losing() ? rate('loss') : '';
     putAside();
     const kept = live();
     say.open();
     flow.reopen();
     game = new Chess();
     moves.forEach((m) => game.move(m));
-    [side, helps, chance, rated] = [nextSide, 0, 0.5, false];
+    [side, opponent, helps, chance, rated] = [nextSide, nextOpponent ?? strength, 0, 0.5, false];
     const advice = moves.length ? 'You are out of the line now. Look for the plans you learned.'
       : side === 'w' ? 'You have White. For the London, start with d4 and then Bf4.'
       : 'You have Black. Take space in the center, develop your pieces and castle.';
-    say('New game', '', advice, kept ? 'Your other game is put aside. You can switch back to it below.' : '', change.replace('The next', 'You were losing the last game, so this'));
+    say('New game', '', advice, kept ? 'Your other game is put aside. You can switch back to it below.' : '', change.replace('Your', 'You were losing the last game, so your'));
     nextTurn();
   }
 
@@ -121,7 +129,7 @@ export function addPlay({ engine, flow }) {
 
   async function reply() {
     const mine = epoch;
-    const spread = STRENGTHS[strength];
+    const spread = STRENGTHS[opponent];
     const lines = spread ? game.moves().length : 1;
     const [found] = await Promise.all([engine.analyse(game.fen(), { depth: spread ? 8 : 13, lines }), wait(600)]);
     if (mine !== epoch) return;
@@ -167,15 +175,22 @@ export function addPlay({ engine, flow }) {
     }, Date.now()));
   }
 
+  function offerLevels() {
+    const suggested = losing() ? nextStrength(strength, opponent, 'loss', helps) : strength;
+    $('levels').innerHTML = STRENGTHS.map((_, i) => `<label ${i === suggested ? 'class="suggested"' : ''}><input type="radio" name="level" value="${i}" aria-label="Level ${i + 1}${i === suggested ? ', suggested for you' : ''}" ${i === suggested ? 'checked' : ''}>${i + 1}</label>`).join('');
+  }
+  const chosenLevel = () => Number($('levels').querySelector(':checked').value);
+
   async function newGame() {
     const other = aside();
     $('new-title').textContent = live() ? 'Put this game aside?' : 'Start a new game';
-    $('new-text').textContent = !live() ? 'Choose your side.'
+    $('new-text').textContent = !live() ? 'Choose an opponent and your side.'
       : `You are ${count() === 1 ? 'one move' : `${count()} moves`} into this game. It is kept, and you can switch back to it.${other ? ' It replaces the game you put aside earlier, which will be lost.' : ''}`;
     $('new-stay').textContent = live() ? 'Keep playing this game' : 'Cancel';
+    offerLevels();
     const color = await ask('new-game');
     if (!color) return;
-    start([], color);
+    start([], color, chosenLevel());
     $('say').focus({ preventScroll: true });
   }
 
@@ -190,7 +205,7 @@ export function addPlay({ engine, flow }) {
       marks: hint ? [{ ...hint, brush: 'blue' }] : phase === 'mistake' && result.threat ? [{ ...result.threat, brush: 'red' }] : [],
     }),
     busy: () => phase === 'checking' ? 'The coach is checking your move' : phase === 'theirs' ? `${side === 'w' ? 'Black' : 'White'} is thinking` : '',
-    place: () => `You have ${side === 'w' ? 'White' : 'Black'}, opponent level ${strength + 1} of ${STRENGTHS.length}`,
+    place: () => `You have ${side === 'w' ? 'White' : 'Black'}, opponent level ${opponent + 1} of ${STRENGTHS.length}`,
     controls() {
       if (phase === 'mistake') return `<button class="main" data-act="takeback">Take it back</button>
         <button class="plain" data-act="reveal">Show a better move</button><button class="plain" data-act="keep">Keep it</button>`;

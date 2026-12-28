@@ -197,6 +197,21 @@ dialog::backdrop { background: rgb(19 46 86 / 55%); }
 dialog h2 { font-size: 27px; }
 dialog p { margin-top: 10px; }
 .options { display: grid; gap: 10px; margin-top: 20px; }
+.levels { min-width: 0; margin: 20px 0 0; padding: 0; border: 0; }
+.levels legend { padding: 0; font-weight: 700; }
+#levels { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; margin: 8px 0 38px; }
+#levels label { position: relative; display: grid; place-items: center; min-height: 44px; border: 1.5px solid var(--rule); border-radius: 6px; font-weight: 600; cursor: pointer; }
+#levels label:hover { background: var(--tint); }
+#levels .suggested, #levels .suggested:hover { background: var(--yellow); }
+#levels label:has(:checked) { background: var(--ink); border-color: var(--ink); color: #fff; }
+#levels .suggested:has(:checked) { color: var(--yellow); }
+#levels label:has(:focus-visible) { outline: 3px solid #ba3157; outline-offset: 2px; }
+#levels input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+/* A tag under the suggested level, with an arrow pointing up at it. */
+#levels .suggested::before { content: ''; position: absolute; top: calc(100% + 4px); border: 6px solid transparent; border-top: 0; border-bottom-color: var(--yellow); }
+#levels .suggested::after { content: 'Suggested'; position: absolute; top: calc(100% + 10px); padding: 2px 8px; border-radius: 4px; background: var(--yellow); color: var(--ink); font-size: 13px; font-weight: 700; pointer-events: none; }
+#levels .suggested:first-child::after { left: 0; }
+#levels .suggested:last-child::after { right: 0; }
 
 @media (max-width: 860px) {
   :root { font-size: 16px; }

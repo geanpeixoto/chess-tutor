@@ -39,10 +39,13 @@ export const STRENGTHS = [350, 280, 220, 160, 110, 75, 45, 20, 0];
 export const FIRST_STRENGTH = 2;
 const MAX_HELP = 3;
 
-// A win with a lot of help shows the level is still right, so it stays.
-export function nextStrength(strength, result, helps) {
-  const step = result === 'loss' ? -1 : result === 'win' && helps <= MAX_HELP ? 1 : 0;
-  return Math.min(STRENGTHS.length - 1, Math.max(0, strength + step));
+// strength is the player's level, and opponent is the level they chose to play.
+// Beating a weaker opponent or losing to a stronger one is expected, so the level stays.
+// It also stays after a win with a lot of help. One bad game lowers it by a single step.
+export function nextStrength(strength, opponent, result, helps) {
+  if (result === 'win' && helps <= MAX_HELP) return Math.min(STRENGTHS.length - 1, Math.max(strength, opponent + 1));
+  if (result === 'loss' && opponent <= strength) return Math.max(0, strength - 1);
+  return strength;
 }
 
 // Mistakes. Each success moves a position to the next gap. After the last one it is learned.

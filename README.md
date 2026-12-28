@@ -17,7 +17,7 @@ The first page is today's plan. The app builds it from your progress: mistakes t
 
 In puzzles, mistakes, and games, the coach's comments stay in a record next to the board. Select a move or a comment to see that position again. If you start a new game, the app keeps one unfinished game for you to return to.
 
-The difficulty follows your results. Puzzles have a rating that rises when you solve one and falls when you miss one or use a hint. The opponent has nine levels. A win raises the level, unless you needed more than three hints or moves taken back. A loss lowers it, and so does leaving a game that you are losing badly.
+The difficulty follows your results. Puzzles have a rating that rises when you solve one and falls when you miss one or use a hint. The opponent has nine levels. The app suggests one for each new game, and you can choose another when you select **New game**. A win raises your suggested level, unless you needed more than three hints or moves taken back. A loss lowers it, and so does leaving a game that you are losing badly. Beating an easier opponent or losing to a harder one does not change it.
 
 Progress is saved in the browser you use. It does not move between browsers, or between the website and a saved file.
 

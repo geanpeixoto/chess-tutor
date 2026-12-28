@@ -54,12 +54,20 @@ test('puzzles repeat only when all have been seen', () => {
 });
 
 test('the opponent follows results and stays in range', () => {
-  assert.equal(nextStrength(2, 'win', 0), 3);
-  assert.equal(nextStrength(2, 'win', 9), 2);
-  assert.equal(nextStrength(2, 'draw', 0), 2);
-  assert.equal(nextStrength(2, 'loss', 0), 1);
-  assert.equal(nextStrength(0, 'loss', 0), 0);
-  assert.equal(nextStrength(STRENGTHS.length - 1, 'win', 0), STRENGTHS.length - 1);
+  assert.equal(nextStrength(2, 2, 'win', 0), 3);
+  assert.equal(nextStrength(2, 2, 'win', 9), 2);
+  assert.equal(nextStrength(2, 2, 'draw', 0), 2);
+  assert.equal(nextStrength(2, 2, 'loss', 0), 1);
+  assert.equal(nextStrength(0, 0, 'loss', 0), 0);
+  assert.equal(nextStrength(STRENGTHS.length - 1, STRENGTHS.length - 1, 'win', 0), STRENGTHS.length - 1);
+});
+
+test('a chosen opponent moves the level only when the result says something new', () => {
+  assert.equal(nextStrength(2, 6, 'win', 0), 7, 'beating a much stronger opponent');
+  assert.equal(nextStrength(2, 6, 'win', 9), 2, 'beating one with a lot of help');
+  assert.equal(nextStrength(2, 6, 'loss', 0), 2, 'losing to a stronger opponent');
+  assert.equal(nextStrength(5, 1, 'win', 0), 5, 'beating a weaker opponent');
+  assert.equal(nextStrength(5, 1, 'loss', 0), 4, 'losing to a weaker opponent');
 });
 
 test('mistakes come back on later days until learned', () => {
