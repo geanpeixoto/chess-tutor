@@ -3,33 +3,93 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chess tutor</title>
+<title>London System | Chess tutor</title>
+<meta name="description" content="Learn the London System in chess with short daily lessons, puzzles, and a coach that explains your mistakes. Free, with no account.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 42 42%22%3E%3Cpath fill=%22none%22 stroke=%22%23c12546%22 stroke-width=%226%22 stroke-linejoin=%22round%22 d=%22M12 13V24l8 9H40%22/%3E%3Cpath stroke=%22%23132e56%22 stroke-width=%226%22 d=%22M2 13H40%22/%3E%3Ccircle cx=%2212%22 cy=%2213%22 r=%227.5%22 fill=%22%23ffde65%22 stroke=%22%23132e56%22 stroke-width=%224.5%22/%3E%3C/svg%3E">
 <style>/*css*/</style>
 </head>
-<body>
-<header>
-  <h1>Chess tutor</h1>
-  <nav aria-label="Mode">
-    <button data-act="view" data-value="learn">Learn the London</button>
-    <button data-act="view" data-value="practice">Practice</button>
-    <button data-act="view" data-value="play">Play with a coach</button>
-  </nav>
-</header>
-<main>
-  <section class="table" aria-label="Board">
-    <div id="board"></div>
-    <ol id="track" aria-label="Moves in this line"></ol>
-    <form id="typed">
-      <label for="san">Drag a piece, or type a move</label>
-      <input id="san" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Nf3">
-      <button>Move</button>
-    </form>
+<body data-view="home">
+<main id="home">
+  <section class="lead">
+    <p class="brand"><svg viewBox="0 0 42 42" aria-hidden="true"><path fill="none" stroke="#c12546" stroke-width="6" stroke-linejoin="round" d="M12 13V24l8 9H40"/><path stroke="#132e56" stroke-width="6" d="M2 13H40"/><circle cx="12" cy="13" r="7.5" fill="#ffde65" stroke="#132e56" stroke-width="4.5"/></svg>London System</p>
+    <h1 id="title" tabindex="-1">Today</h1>
+    <p id="date"></p>
+    <div id="intro"></div>
+    <div id="go"></div>
   </section>
-  <section class="panel" aria-label="Coach">
-    <div id="say" role="status"></div>
-    <div id="controls"></div>
+  <ol id="plan" aria-label="Today’s steps"></ol>
+  <section class="free" aria-labelledby="free-title">
+    <div class="heading"><h2 id="free-title">Opening map</h2><span id="learned"></span></div>
+    <p id="map-note"></p>
+    <div id="home-map"></div>
   </section>
+  <section class="other" aria-labelledby="other-title">
+    <h2 id="other-title">Or go straight to</h2>
+    <div id="choices"></div>
+  </section>
+  <footer>Free and open source under GPL-3.0. <a href="https://github.com/geanpeixoto/chess-tutor">Source code</a></footer>
 </main>
+
+<div id="step">
+  <header>
+    <button id="back" data-act="home" aria-label="Back to today’s plan" title="Back to today’s plan"><svg viewBox="0 0 42 42" aria-hidden="true"><path fill="none" stroke="#c12546" stroke-width="6" stroke-linejoin="round" d="M12 13V24l8 9H40"/><path stroke="#132e56" stroke-width="6" d="M2 13H40"/><circle cx="12" cy="13" r="7.5" fill="#ffde65" stroke="#132e56" stroke-width="4.5"/></svg></button>
+    <ol id="strip" aria-label="Today’s steps"></ol>
+  </header>
+  <main>
+    <section class="table" aria-label="Board">
+      <div id="board"></div>
+      <div class="bar">
+        <button id="prev" data-act="earlier" aria-label="Earlier position">‹</button>
+        <span id="place"></span>
+        <button id="later" data-act="later" aria-label="Later position">›</button>
+        <button id="open-side" data-act="side"></button>
+        <button id="type" data-act="type">Type a move</button>
+      </div>
+      <form id="typed" hidden>
+        <label for="san">Move</label>
+        <input id="san" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Nf3" aria-describedby="typed-note">
+        <button class="plain">Play it</button>
+        <p id="typed-note" role="alert"></p>
+      </form>
+    </section>
+    <div class="column">
+      <section id="side" aria-labelledby="side-title">
+        <div class="heading"><h2 id="side-title"></h2><span id="side-note"></span><button data-act="side" id="close-side">Close</button></div>
+        <div id="side-body" tabindex="-1"></div>
+      </section>
+      <section class="card" aria-label="Coach">
+        <div id="say" role="status" tabindex="-1"></div>
+        <p id="busy"></p>
+        <div id="controls"></div>
+      </section>
+      <div id="foot"></div>
+    </div>
+  </main>
+</div>
+<dialog id="drawer" aria-labelledby="side-title"></dialog>
+
+<dialog id="promote" aria-labelledby="promote-title">
+  <form method="dialog">
+    <h2 id="promote-title">Your pawn becomes</h2>
+    <div class="options"><button class="main" value="q">Queen</button><button class="plain" value="r">Rook</button><button class="plain" value="b">Bishop</button><button class="plain" value="n">Knight</button></div>
+  </form>
+</dialog>
+<dialog id="change-line" aria-labelledby="line-title">
+  <form method="dialog">
+    <h2 id="line-title">Today’s line</h2>
+    <p>The rest of today’s plan stays the same.</p>
+    <div class="options" id="line-options"></div>
+    <button class="cancel" value="">Cancel</button>
+  </form>
+</dialog>
+<dialog id="new-game" aria-labelledby="new-title" aria-describedby="new-text">
+  <form method="dialog">
+    <h2 id="new-title"></h2>
+    <p id="new-text"></p>
+    <div class="options"><button class="main" value="" id="new-stay"></button><button class="plain" value="w">New game as White</button><button class="plain" value="b">New game as Black</button></div>
+  </form>
+</dialog>
+<script type="text/plain" id="notices">/*notices*/</script>
 <script type="text/plain" id="engine-js">/*engine-js*/</script>
 <script type="text/plain" id="engine-wasm">/*engine-wasm*/</script>
 <script>/*app*/</script>

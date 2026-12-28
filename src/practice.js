@@ -1,45 +1,59 @@
 import { Chess } from 'chess.js';
 import { review, toMove } from './coach.js';
-import { dueMistakes, newTactics, pickPuzzle, ratePuzzle, reviewMistake } from './level.js';
-import puzzles from './puzzles.json';
+import { newTactics, pickPuzzle, ratePuzzle, reviewMistake } from './level.js';
+import puzzles from './puzzles.json' with { type: 'json' };
+import { findPuzzle } from './session.js';
 import { themes } from './themes.js';
 import { addMode, render, speaker, store, wait } from './ui.js';
 
-// One exercise at a time: a mistake from your own games when one is due, otherwise a puzzle.
-export function addPractice({ engine }) {
+// Works through one step of the session: a few puzzles, or positions where the coach stopped you.
+export function addPractice({ engine, flow }) {
   const say = speaker('practice');
   const tactics = () => store.read('tactics', newTactics);
   const mistakes = () => store.read('mistakes', []);
 
   // phase: lead | yours | checking | wrong | done
-  let item = null, game = new Chess(), phase = 'done';
+  let step = null, item = null, game = new Chess(), phase = 'done';
   let turn = 0;          // Puzzles: index of the next move in the solution.
   let answer = null;     // Mistakes: the engine's best line, as a promise.
-  let missed = false, marks = [];
-  let ahead = [];        // Mistakes the player asked to practise before their day.
+  let marks = [];
   let epoch = 0;
 
-  const isPuzzle = () => item.kind === 'puzzle';
+  const isPuzzle = () => step.kind === 'puzzles';
+  const total = () => isPuzzle() ? step.count : step.fens.length;
+
+  const chapter = () => `${isPuzzle() ? 'Puzzle' : 'Mistake'}${total() > 1 ? ` ${step.at + 1} of ${total()}` : ''}`;
+
+  function enter() {
+    if (step === flow.step() && phase !== 'done') return;
+    step = flow.step();
+    say.open();
+    next();
+  }
 
   async function next() {
     const mine = ++epoch;
-    const list = mistakes();
-    const waiting = list.find((m) => ahead.includes(m.fen)) ?? dueMistakes(list, Date.now())[0];
-    [turn, missed, marks, phase] = [0, false, [], 'lead'];
+    [turn, marks, phase] = [0, [], 'lead'];
     let lead;
-    if (waiting) {
-      item = { kind: 'mistake', mistake: waiting, side: waiting.fen.split(' ')[1] };
-      game = new Chess(waiting.lead?.fen ?? waiting.fen);
-      lead = waiting.lead?.move;
-      answer = engine.analyse(waiting.fen);
-      say('From your game', `Last time you played ${waiting.played}. ${waiting.text}`, 'What would you play this time?');
-    } else {
-      const puzzle = pickPuzzle(tactics(), puzzles);
-      item = { kind: 'puzzle', puzzle, side: 'w', solution: puzzle.moves.split(' ') };
+    if (isPuzzle()) {
+      step.puzzle ??= pickPuzzle(tactics(), puzzles).id;
+      const puzzle = findPuzzle(step.puzzle);
+      item = { puzzle, side: 'w', solution: puzzle.moves.split(' ') };
       game = new Chess(puzzle.fen);
       lead = item.solution[turn++];
-      say('Your move', 'This comes from a real London game. Find the strongest move for White.');
+      say.chapter(chapter());
+      say.quiet('Find White’s best move', '', 'This comes from a real London game. Look at every check and every capture first.');
+    } else {
+      const mistake = mistakes().find((m) => m.fen === step.fens[step.at]);
+      if (!mistake) return complete('');
+      item = { mistake, side: mistake.fen.split(' ')[1] };
+      game = new Chess(mistake.lead?.fen ?? mistake.fen);
+      lead = mistake.lead?.move;
+      answer = engine.analyse(mistake.fen);
+      say.chapter(chapter());
+      say.quiet('Find a better move', '', `Last time you played ${mistake.played}. ${mistake.text}`, 'What would you play this time?');
     }
+    flow.save();
     render();
     if (lead) {
       await wait(700);
@@ -52,12 +66,13 @@ export function addPractice({ engine }) {
 
   // The first miss, hint or solve decides the result. Later tries are for learning.
   function record(solved) {
-    if (missed) return '';
-    if (!solved) missed = true;
+    if (step.missed) return '';
+    if (solved) step.good++;
+    else step.missed = true;
+    flow.save();
     if (!isPuzzle()) {
       const list = mistakes();
       const current = list.find((m) => m.fen === item.mistake.fen);
-      ahead = ahead.filter((fen) => fen !== item.mistake.fen);
       if (current) store.write('mistakes', reviewMistake(list, current, solved, Date.now()));
       return '';
     }
@@ -67,29 +82,40 @@ export function addPractice({ engine }) {
     return `Your puzzle rating went from ${old.rating} to ${now.rating}.`;
   }
 
+  // Closes this exercise, and the whole step after the last one.
+  function complete() {
+    phase = 'done';
+    Object.assign(step, { at: step.at + 1, missed: false });
+    if (isPuzzle() && step.at < step.count) step.puzzle = null;
+    if (step.at < total()) return flow.save();
+    flow.finish(isPuzzle() ? `${step.good} of ${total()} solved`
+      : total() > 1 ? `${step.good} of ${total()} first time`
+      : step.good ? 'Fixed' : 'Fixed with help');
+  }
+
   async function movePuzzle(played) {
     const want = toMove(item.solution[turn]);
     const trial = new Chess(game.fen());
-    trial.move(played);
+    const { san } = trial.move(played);
     const right = trial.isCheckmate() || (played.from === want.from && played.to === want.to && (played.promotion ?? 'q') === (want.promotion ?? played.promotion ?? 'q'));
     if (!right) {
       const change = record(false);
-      say('Not that one', 'There is something stronger. Look at every check and every capture.', change);
-      marks = [];
+      say(`${san} is not the best`, '?', { now: 'The piece is back where it was. Look at every check and every capture, then try again.' }, change);
+      marks = [{ from: played.from, to: played.to, brush: 'red' }];
       return render();
     }
     game.move(played);
     marks = [];
     turn++;
     if (trial.isCheckmate() || turn === item.solution.length) {
-      phase = 'done';
       const change = record(true);
       const [name, lesson] = themes[item.puzzle.theme];
-      say(name, lesson, change);
+      complete();
+      say(name, '!', lesson, change);
       return render();
     }
     phase = 'lead';
-    say('Yes, keep going', 'There is more to find.');
+    say.quiet('Yes, keep going', '!', 'There is more to find.');
     render();
     const mine = epoch;
     await wait(500);
@@ -114,11 +140,12 @@ export function addPractice({ engine }) {
       record(false);
       phase = 'wrong';
       if (result.threat) marks = [{ ...result.threat, brush: 'red' }];
-      say(san === oldMove ? 'The same move again' : 'Not yet', san === oldMove ? text : result.text, 'This one will come back tomorrow.');
+      say(san === oldMove ? `${san} is the same mistake` : `${san} has a problem too`, '??', san === oldMove ? text : result.text, { now: 'Try again now. The position also comes back tomorrow.' });
     } else {
+      const first = !step.missed;
       record(true);
-      phase = 'done';
-      say(missed ? 'That works' : 'You fixed it', result.text, result.better);
+      complete();
+      say(first ? 'You fixed it' : 'That works', '!', result.text, result.better);
     }
     render();
   }
@@ -135,33 +162,28 @@ export function addPractice({ engine }) {
     const change = record(false);
     const { san } = new Chess(game.fen()).move(move);
     marks = [{ from: move.from, to: show ? move.to : undefined, brush: 'blue' }];
-    if (show) say(`The move is ${san}`, 'Play it to see how it works.', change);
-    else say('Use this piece', 'Find where it should go.', change);
+    if (show) say(`The move is ${san}`, '', 'Play it along the blue arrow to see how it works.', change);
+    else say('Use the circled piece', '', 'Find where it should go.', change);
     render();
   }
 
-  function mistakeNote() {
-    const list = mistakes();
-    const due = dueMistakes(list, Date.now()).length;
-    if (!list.length) return '<p class="note"><b>Your own mistakes.</b> When the coach stops you in a game, the position is saved here for another day.</p>';
-    const later = list.length - due;
-    return `<p class="note"><b>Your own mistakes.</b> ${due} to practice today, ${later} later.</p>
-      ${later && !ahead.length ? '<div class="actions"><button class="plain" data-act="ahead">Practice them all now</button></div>' : ''}`;
-  }
-
   addMode('practice', {
-    color: () => '#6a2c91',
-    enter: () => item || next(),
+    engine: true,
+    enter,
     move: (played) => (isPuzzle() ? movePuzzle(played) : moveMistake(played)),
     board: () => ({ game, side: item.side, canMove: phase === 'yours', marks }),
+    busy: () => phase === 'checking' ? 'The coach is checking your move' : '',
+    place: () => {
+      const name = isPuzzle() ? 'London puzzle' : 'Your own mistake';
+      return total() > 1 ? `${name}, ${Math.min(total(), step.at + (phase === 'done' ? 0 : 1))} of ${total()}` : name;
+    },
     controls() {
+      if (step.status === 'done') return `<p class="tally">${step.result}</p>${flow.nextButton()}`;
+      const name = isPuzzle() ? 'Puzzle' : 'Mistake';
+      if (phase === 'done') return `<button class="main" data-act="next">Next ${name.toLowerCase()}</button>`;
+      if (phase === 'wrong') return `<button class="main" data-act="retry">Try again</button>`;
       const off = phase === 'yours' ? '' : 'disabled';
-      const buttons = phase === 'done' ? '<button class="main" data-act="next">Next</button>'
-        : phase === 'wrong' ? '<button class="main" data-act="retry">Try again</button>'
-        : `<button class="plain" data-act="hint" ${off}>Hint</button><button class="plain" data-act="answer" ${off}>Show the move</button>`;
-      return `<div class="actions">${buttons}</div>
-        <p class="note"><b>Puzzle rating ${tactics().rating}.</b> Each puzzle is chosen to fit it.</p>
-        ${mistakeNote()}`;
+      return `<button class="plain" data-act="hint" ${off}>Hint</button><button class="plain" data-act="answer" ${off}>Show the move</button>`;
     },
     actions: {
       next,
@@ -171,14 +193,9 @@ export function addPractice({ engine }) {
         game.undo();
         phase = 'yours';
         marks = [];
-        say('Try again', 'Check what your opponent can do after your move.');
+        say.quiet('Try again', '', 'Before you move, check what your opponent can do after it.');
         render();
-      },
-      ahead() {
-        ahead = mistakes().map((m) => m.fen);
-        next();
       },
     },
   });
-  return { failed: () => say('The coach could not start', 'Reload the page, or open it in a current version of Chrome, Edge or Firefox.') };
 }
