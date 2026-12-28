@@ -1,0 +1,22 @@
+// What a puzzle was about, shown after it is solved. The first match in this order names the puzzle.
+export const themes = {
+  smotheredMate: ['Smothered mate', 'The king is boxed in by its own pieces, so a knight check ends the game.'],
+  backRankMate: ['Back rank mate', 'The king is stuck behind its own pawns, so a rook or queen on the last rank ends the game.'],
+  mateIn1: ['Checkmate in one', 'Look at every check first. One of them may end the game.'],
+  mateIn2: ['Checkmate in two', 'Start with moves that leave your opponent very few replies.'],
+  mateIn3: ['Checkmate in three', 'Keep giving checks that leave the king fewer squares each time.'],
+  fork: ['Fork', 'One piece attacks two things at once, and your opponent can save only one.'],
+  discoveredAttack: ['Discovered attack', 'Moving one piece opens an attack from the piece behind it.'],
+  pin: ['Pin', 'A piece cannot move without exposing something more valuable behind it.'],
+  skewer: ['Skewer', 'You attack a valuable piece, and when it moves you take what was behind it.'],
+  hangingPiece: ['Hanging piece', 'Something was left without enough defenders. Check for these every move.'],
+  trappedPiece: ['Trapped piece', 'A piece with no safe square is as good as lost.'],
+  capturingDefender: ['Remove the defender', 'Take the piece that is guarding something, then take what it guarded.'],
+  deflection: ['Deflection', 'Force a defender to leave its job.'],
+  attraction: ['Attraction', 'Lure a piece, often the king, to a square where you can attack it.'],
+  promotion: ['Promotion', 'A pawn close to the last rank can be worth more than a piece.'],
+  sacrifice: ['Sacrifice', 'Give something up now to win more back.'],
+  defensiveMove: ['Precise defense', 'Sometimes the strongest move is the one that stops everything.'],
+  kingsideAttack: ['Kingside attack', 'Your pieces work together against the castled king.'],
+  attackingF2F7: ['Attack on f7', 'Before castling, only the king guards f7.'],
+};

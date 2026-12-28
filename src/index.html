@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chess tutor</title>
+<style>/*css*/</style>
+</head>
+<body>
+<header>
+  <h1>Chess tutor</h1>
+  <nav aria-label="Mode">
+    <button data-act="view" data-value="learn">Learn the London</button>
+    <button data-act="view" data-value="practice">Practice</button>
+    <button data-act="view" data-value="play">Play with a coach</button>
+  </nav>
+</header>
+<main>
+  <section class="table" aria-label="Board">
+    <div id="board"></div>
+    <ol id="track" aria-label="Moves in this line"></ol>
+    <form id="typed">
+      <label for="san">Drag a piece, or type a move</label>
+      <input id="san" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Nf3">
+      <button>Move</button>
+    </form>
+  </section>
+  <section class="panel" aria-label="Coach">
+    <div id="say" role="status"></div>
+    <div id="controls"></div>
+  </section>
+</main>
+<script type="text/plain" id="engine-js">/*engine-js*/</script>
+<script type="text/plain" id="engine-wasm">/*engine-wasm*/</script>
+<script>/*app*/</script>
+</body>
+</html>

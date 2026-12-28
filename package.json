@@ -1,0 +1,16 @@
+{
+  "name": "chess-tutor",
+  "private": true,
+  "type": "module",
+  "license": "GPL-3.0-or-later",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "@lichess-org/chessground": "^10.5.0",
+    "chess.js": "^1.4.0",
+    "esbuild": "^0.28.2",
+    "stockfish": "^19.0.2"
+  }
+}
