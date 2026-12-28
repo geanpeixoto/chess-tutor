@@ -86,7 +86,11 @@
   <form method="dialog">
     <h2 id="new-title"></h2>
     <p id="new-text"></p>
-    <div class="options"><button class="main" value="" id="new-stay"></button><button class="plain" value="w">New game as White</button><button class="plain" value="b">New game as Black</button></div>
+    <fieldset class="levels">
+      <legend>Opponent level</legend>
+      <div id="levels"></div>
+    </fieldset>
+    <div class="options"><button class="main" value="" id="new-stay" autofocus></button><button class="plain" value="w">New game as White</button><button class="plain" value="b">New game as Black</button></div>
   </form>
 </dialog>
 <script type="text/plain" id="notices">/*notices*/</script>

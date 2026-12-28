@@ -108,6 +108,68 @@ test('a blunder can be taken back, and a new game keeps the old one', async ({ p
   expect((await t.saved('game')).pgn).toContain('c5');
 });
 
+test('a new game suggests your level and lets you pick another', async ({ page }) => {
+  const t = await openTutor(page, progress());
+  const level = (n) => page.locator('#new-game').getByRole('radio', { name: `Level ${n}` });
+  await page.locator('#choices [data-value="game"]').click();
+  await t.ready();
+  await t.act('new');
+  await expect(level(4)).toBeChecked();
+  await expect(page.locator('#new-game').getByRole('radio', { name: 'suggested for you' })).toHaveValue('3');
+  await t.fits();
+  await level(7).check();
+  await page.locator('#new-game [value=w]').click();
+  await expect(page.locator('#place')).toContainText('level 7 of 9');
+  await t.act('new');
+  await expect(level(4), 'choosing a level does not change your own').toBeChecked();
+  await page.keyboard.press('Escape');
+  await t.act('swap');
+  await expect(page.locator('#place'), 'the other game keeps its opponent').toContainText('level 4 of 9');
+  await page.reload();
+  await page.locator('#choices [data-value="game"]').click();
+  await expect(page.locator('#place')).toContainText('level 4 of 9');
+});
+
+test('beating a stronger opponent raises the suggestion', async ({ page }) => {
+  const t = await openTutor(page, { done: ['main'], strength: 2, game: { pgn: '1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6', side: 'w', opponent: 5 } });
+  await page.locator('#choices [data-value="game"]').click();
+  await t.ready();
+  await t.play('h5', 'f7');
+  await t.says('Your level is now 7 of 9, up from 3.');
+  await t.act('new');
+  await expect(page.locator('#new-game').getByRole('radio', { name: 'Level 7, suggested for you', exact: true })).toBeChecked();
+  await page.reload();
+  await page.locator('#choices [data-value="game"]').click();
+  await expect(page.locator('#place'), 'after a finished game, the next one is at the suggested level').toContainText('level 7 of 9');
+});
+
+test('a chosen level survives a reload before the first move', async ({ page }) => {
+  const t = await openTutor(page, { done: ['main'], strength: 3 });
+  await page.locator('#choices [data-value="game"]').click();
+  await t.act('new');
+  await page.locator('#new-game').getByRole('radio', { name: 'Level 7' }).check();
+  await page.locator('#new-game [value=w]').click();
+  await expect(page.locator('#place')).toContainText('level 7 of 9');
+  await page.reload();
+  await page.locator('#choices [data-value="game"]').click();
+  await expect(page.locator('#place')).toContainText('level 7 of 9');
+});
+
+test('leaving a lost game suggests an easier opponent', async ({ page }) => {
+  const saved = progress();
+  const t = await openTutor(page, { ...saved, game: { ...saved.game, chance: 0.05 } });
+  await page.locator('#choices [data-value="game"]').click();
+  await t.ready();
+  await t.act('new');
+  await expect(page.locator('#new-game').getByRole('radio', { name: 'Level 3, suggested for you', exact: true })).toBeChecked();
+  await page.keyboard.press('Escape');
+  expect(await t.saved('strength'), 'staying does not count as a loss').toBe(3);
+  await t.act('new');
+  await page.locator('#new-game [value=w]').click();
+  await t.says('You were losing the last game, so your level is now 3 of 9, down from 4.');
+  await expect(page.locator('#place')).toContainText('level 3 of 9');
+});
+
 test('the record keeps comments, and looking back does not lose your place', async ({ page }) => {
   const t = await openTutor(page, progress());
   await page.locator('#choices [data-value="game"]').click();
