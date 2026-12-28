@@ -1,22 +1,50 @@
 # Chess tutor
 
-Open `chess-tutor.html` in a browser. It works offline and needs no account.
+[![CI](https://github.com/geanpeixoto/chess-tutor/actions/workflows/ci.yml/badge.svg)](https://github.com/geanpeixoto/chess-tutor/actions/workflows/ci.yml)
 
-- **Learn the London** teaches four lines with arrows, then asks you to play them from memory.
-- **Practice** gives you puzzles from London games. It also brings back positions where the coach stopped you, after 1, 3, 7, and 21 days.
-- **Play with a coach** lets you play Stockfish. After a serious mistake, the coach stops you, shows the threat, and offers to take the move back.
+Learn the London System with short daily lessons, puzzles, and a coach that explains your mistakes. It is free and needs no account.
+
+**[Open Chess tutor](https://geanpeixoto.github.io/chess-tutor/)**
+
+The whole app is one HTML file. To use it offline, save the page from your browser, then open the saved file.
+
+The first page is today's plan. The app builds it from your progress: mistakes that are due, a line to learn, a few puzzles, and a game. On your first visit, the plan has one lesson. To learn a different line, select **Change line** or pick one on the opening map. You can also go straight to puzzles, saved mistakes, or a game.
+
+- **Lines** teach four ways to play the London with arrows, then ask you to play them from memory. The opening map shows where the lines branch and which ones you have learned.
+- **Puzzles** come from London games.
+- **Mistakes** are positions where the coach stopped you. They come back after 1, 3, 7, and 21 days.
+- **Games** are against Stockfish. After a serious mistake, the coach stops you, shows the threat, and offers to take the move back.
+
+In puzzles, mistakes, and games, the coach's comments stay in a record next to the board. Select a move or a comment to see that position again. If you start a new game, the app keeps one unfinished game for you to return to.
 
 The difficulty follows your results. Puzzles have a rating that rises when you solve one and falls when you miss one or use a hint. The opponent has nine levels. A win raises the level, unless you needed more than three hints or moves taken back. A loss lowers it, and so does leaving a game that you are losing badly.
 
-Pawns that reach the last rank become queens. To choose another piece, type the move, such as `e8=N`.
-
-Progress is saved in the browser you use.
+Progress is saved in the browser you use. It does not move between browsers, or between the website and a saved file.
 
 ## Change it
 
-Run `npm install`, edit the files in `src`, then run `npm run build`. Lessons are in `src/lessons.js`, and the difficulty rules are in `src/level.js`. `npm test` checks every lesson move with Stockfish.
+You need Node.js 22 or later.
 
-The app includes Stockfish and Chessground, both under GPL-3.0. If you share it, share the source under the same license.
+```sh
+npm install
+npm run build
+```
+
+The build writes `chess-tutor.html`. Open that file in a browser to try your change.
+
+- Lessons are in `src/lessons.js`.
+- The difficulty rules are in `src/level.js`.
+- The rules for today's plan are in `src/session.js`.
+
+`npm test` checks the rules, and every lesson move with Stockfish. The browser tests play through the built page:
+
+```sh
+npx playwright install chromium
+npm run build
+npm run test:browser
+```
+
+GitHub Actions runs both sets of tests on every pull request. When a change reaches `main` and the tests pass, it publishes the page they tested to GitHub Pages.
 
 ## Update the puzzles
 
@@ -29,3 +57,7 @@ npm run build
 ```
 
 Ideas for new features are in [What to take from similar chess projects](docs/similar-projects.md).
+
+## License
+
+Chess tutor is licensed under [GPL-3.0-or-later](LICENSE), because it includes Stockfish and Chessground. If you share a changed version, share its source under the same license. [Third-party notices](THIRD_PARTY_NOTICES.md) lists the work it includes.

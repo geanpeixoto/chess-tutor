@@ -1,14 +1,25 @@
 {
   "name": "chess-tutor",
   "private": true,
+  "description": "Learn the London System in chess, with puzzles and a coach that explains your mistakes",
+  "homepage": "https://geanpeixoto.github.io/chess-tutor/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/geanpeixoto/chess-tutor.git"
+  },
   "type": "module",
   "license": "GPL-3.0-or-later",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "build": "node build.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "test:browser": "playwright test"
   },
   "devDependencies": {
     "@lichess-org/chessground": "^10.5.0",
+    "@playwright/test": "^1.66.1",
     "chess.js": "^1.4.0",
     "esbuild": "^0.28.2",
     "stockfish": "^19.0.2"
