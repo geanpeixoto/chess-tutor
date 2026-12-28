@@ -187,7 +187,7 @@ export function addPractice({ engine, flow }) {
       const off = phase === 'yours' ? '' : 'disabled';
       return `<button class="plain" data-act="hint" ${off}>Hint</button><button class="plain" data-act="answer" ${off}>Show the move</button>`;
     },
-    foot: () => isPuzzle() && step.at && phase !== 'done' ? '<button data-act="advance">Stop puzzles</button>' : '',
+    foot: () => isPuzzle() && step.status === 'done' && phase !== 'done' ? '<button data-act="advance">Stop puzzles</button>' : '',
     actions: {
       next() {
         if (isPuzzle()) step.puzzle = null;

@@ -204,3 +204,15 @@ test('progress from the first version of the app still loads', async ({ page }) 
   await t.ready();
   await expect(page.locator('#place')).toContainText('level 5 of 9');
 });
+
+test('a set of three puzzles left halfway in an older version can be left', async ({ page }) => {
+  let t = await openTutor(page, progress());
+  const { day } = await t.saved('session');
+  const set = { kind: 'puzzles', status: 'todo', count: 3, at: 1, good: 1, missed: false, puzzle: puzzles[0].id, begun: true };
+  t = await openTutor(page, { ...progress(), session: { day, steps: [set, { kind: 'game', status: 'todo' }] } });
+  await t.act('begin');
+  await t.ready();
+  await expect(page.locator('#place')).toHaveText('London puzzle 2');
+  await page.locator('#foot button').first().click();
+  await t.says('Carry on your game');
+});
