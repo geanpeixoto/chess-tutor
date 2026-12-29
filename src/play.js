@@ -196,6 +196,7 @@ export function addPlay({ engine, flow }) {
 
   addMode('play', {
     engine: true,
+    trays: true,
     enter,
     move,
     board: () => ({
