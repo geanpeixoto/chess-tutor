@@ -264,6 +264,22 @@ test('a pawn can become a knight, and checkmate ends the game', async ({ page })
   await t.says('Checkmate, you won');
 });
 
+test('a game shows the pieces each side took, also when looking back', async ({ page }) => {
+  const t = await openTutor(page, { done: ['main'], game: { pgn: '1. e4 d5 2. exd5 Qxd5 3. Nc3 Qxg2 4. Bxg2 Nf6', side: 'w' } });
+  await page.locator('#choices [data-value="game"]').click();
+  await t.ready();
+  const [yours, theirs] = [page.locator('#yours'), page.locator('#theirs')];
+  await expect(yours).toHaveAccessibleName('You took 1 pawn, 1 queen, 8 ahead');
+  await expect(yours).toHaveText('+8');
+  await expect(yours.locator('piece.black')).toHaveCount(2);
+  await expect(theirs).toHaveAccessibleName('Your opponent took 2 pawns');
+  await t.fits();
+  await t.act('earlier');
+  await t.act('earlier');
+  await expect(yours).toHaveAccessibleName('You took 1 pawn');
+  await expect(theirs).toHaveAccessibleName('Your opponent took 2 pawns, 1 ahead');
+});
+
 test('progress from the first version of the app still loads', async ({ page }) => {
   const t = await openTutor(page, { done: ['main', 'queen-b6'], game: { pgn: '1. d4 d5 2. Bf4 Nf6', side: 'w', level: 'casual' } });
   await expect(page.locator('#learned')).toHaveText('2 of 4 learned');

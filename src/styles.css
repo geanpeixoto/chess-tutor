@@ -106,7 +106,8 @@ button.stop:hover { background: var(--yellow); }
 .san.beside { transform: translateX(7px); }
 
 /* A step */
-#step { --bar: 48px; --size: min(100vh - 140px, 52vw, 680px); }
+#step { --bar: 48px; --tray: 0px; --size: min(100vh - 140px - 2 * var(--tray), 52vw, 680px); }
+#step.trays { --tray: 28px; }
 #step header, #step main { max-width: calc(var(--size) + 560px); margin: 0 auto; padding: 0 24px; }
 #step header { display: flex; align-items: center; gap: 24px; height: 72px; }
 #back { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-left: -5px; padding: 0; border-radius: 8px; }
@@ -129,7 +130,7 @@ button.stop:hover { background: var(--yellow); }
 
 #step main { display: grid; grid-template-columns: minmax(0, 1fr) var(--size); gap: 40px; }
 .table { grid-column: 2; grid-row: 1; }
-.column { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; min-width: 0; height: calc(var(--size) + var(--bar)); }
+.column { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; min-width: 0; height: calc(var(--size) + var(--bar) + 2 * var(--tray)); }
 #side { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 #side .heading { padding-bottom: 8px; }
 #close-side, #open-side { display: none; }
@@ -168,6 +169,13 @@ button.stop:hover { background: var(--yellow); }
 #foot button:hover, #type:hover:enabled { text-decoration-thickness: 2.5px; }
 
 #board { width: 100%; aspect-ratio: 1; }
+/* Pieces of one kind overlap, so a full set still fits on a phone. */
+.tray { display: flex; align-items: center; gap: 6px; height: var(--tray); font-size: 14px; line-height: 1; }
+#step:not(.trays) .tray { display: none; }
+.tray span { display: flex; }
+.tray piece { position: static; width: 22px; height: 22px; }
+.tray piece + piece { margin-left: -12px; }
+.tray .white { filter: drop-shadow(0 0 .6px var(--ink)) drop-shadow(0 0 .6px var(--ink)); } /* The thin outline is faint on the pale page. */
 .past #board { outline: 4px solid var(--yellow); }
 .bar { display: flex; align-items: center; gap: 6px; height: var(--bar); font-size: 15px; }
 #prev, #later { width: 40px; height: 40px; border-radius: 6px; font: 28px/1 Arial, sans-serif; }
@@ -236,7 +244,8 @@ dialog p { margin-top: 10px; }
   .route { padding: 3px 5px; gap: 7px; }
   .route small { font-size: 13px; }
 
-  #step { --size: min(100vw - 24px, 100vh - 390px, 600px); --bar: 42px; }
+  #step { --size: min(100vw - 24px, 100vh - 390px - 2 * var(--tray), 600px); --bar: 42px; }
+  #step.trays { --tray: 24px; }
   #step header { height: 50px; gap: 14px; padding: 0 12px; max-width: 600px; }
   #back svg { width: 28px; }
   #strip h1 { font-size: 18px; }
@@ -248,7 +257,7 @@ dialog p { margin-top: 10px; }
   #strip .aside { flex: 1; font-size: 13px; }
   #step main { display: flex; flex-direction: column; gap: 0; max-width: 600px; padding: 0 12px 12px; }
   .table { width: 100%; }
-  #board { width: var(--size); min-width: 260px; margin: 0 auto; }
+  #board, .tray { width: var(--size); min-width: 260px; margin: 0 auto; }
   .column { height: auto; }
   .bar { font-size: 13px; gap: 4px; }
   #prev, #later { flex: none; width: 34px; }

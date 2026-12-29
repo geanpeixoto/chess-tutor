@@ -1,5 +1,6 @@
 // Storage, the shared board and the coach panel. Each kind of step registers a mode here.
 import { Chess } from 'chess.js';
+import { material, tray } from './material.js';
 import { collect, nameOf, newBook, pages, startChapter } from './record.js';
 import { Chessground } from '@lichess-org/chessground';
 
@@ -16,7 +17,7 @@ export const store = {
   },
 };
 
-// A mode has: enter(), board(), move(move), controls(), place(), actions, and optionally busy() and foot().
+// A mode has: enter(), board(), move(move), controls(), place(), actions, and optionally busy() and foot(). With trays: true, the taken pieces show next to the board.
 // Lessons also have map() and stops(). Other modes write to a record, which fills the same space.
 const modes = {};
 const said = {};
@@ -81,6 +82,7 @@ export function openMode(name, options) {
   cursor = null;
   shutDrawer();
   document.body.dataset.view = 'step';
+  $('step').classList.toggle('trays', !!modes[name].trays); // Before the board measures itself.
   typing = false;
   board.redrawAll(); // The board was hidden, so it has to measure itself again.
   board.set({ animation: { enabled: false } }); // Pieces should not slide in from another step.
@@ -200,6 +202,17 @@ function draw({ game, side, canMove, marks = [], last }) {
   });
   board.setAutoShapes(marks.map(({ from, to, brush }) => ({ orig: from, dest: to, brush })));
   $('san').readOnly = !canMove;
+  if (modes[current].trays) paintTrays(game.fen(), side);
+}
+
+function paintTrays(fen, side) {
+  const counts = material(fen);
+  const other = side === 'w' ? 'b' : 'w';
+  for (const [id, who, taker, victim] of [['yours', 'You', side, other], ['theirs', 'Your opponent', other, side]]) {
+    const { html, label } = tray(counts[taker], colorName[victim]);
+    $(id).innerHTML = html;
+    $(id).ariaLabel = `${who} took ${label}`;
+  }
 }
 
 function seek(index) {
